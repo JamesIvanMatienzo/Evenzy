@@ -1,0 +1,6 @@
+{
+  "name": "mobile-scanner",
+  "version": "1.0.0",
+  "description": "React Native Mobile App for QR Code Scanning and Check-in",
+  "private": true
+}

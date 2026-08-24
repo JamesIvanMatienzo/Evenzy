@@ -1,0 +1,120 @@
+﻿Event Registration System: Detailed Technical Project Plan V2
+References: SE_Activities_ThesisGroup (1).pdf [cite: 1], Event Registration System Technical Plan [cite: 2]
+
+
+1. Executive Summary & Problem Statement
+Manual and fragmented event registration processes—such as relying on paper forms or disjointed spreadsheets—often lead to significant logistical challenges [cite: 1, 2]. These outdated methods result in long queues, lost registration data, accidental overbooking, and a generally poor experience for attendees [cite: 1, 2]. Furthermore, event organizers struggle to track attendance in real time, which severely hinders effective capacity management and event logistics [cite: 1, 2]. This project proposes a centralized Event Registration Platform to streamline discovery, ticketing, and on-site check-ins [cite: 1, 2].
+
+
+2. Target Users
+* Attendees: Students, faculty, or external guests who require a seamless interface to discover upcoming events, submit registrations, and receive digital entry tickets [cite: 1, 2].
+* Event Organizers / Administrators: University staff or student organization leaders tasked with creating events, managing capacity limits, and tracking real-time attendance data [cite: 1, 2].
+
+
+3. UI/UX Design & Color Palette
+To ensure a professional and accessible interface, the following color palette will be enforced across both the React web application and the React Native mobile scanner.
+Role
+	Color Name
+	Hex Code
+	Usage
+	Primary
+	Tech Blue
+	#2b6cb0
+	Main navigation, primary call-to-action buttons (e.g., "Register Now"), active states.
+	Secondary
+	Midnight Navy
+	#1a365d
+	Typography for major headings, footer background, strong contrast elements.
+	Accent
+	Success Green
+	#48bb78
+	Check-in confirmations, successful ticket generation alerts, available seat indicators.
+	Background
+	Light Slate
+	#f7fafc
+	Main application background, ensuring high readability for event descriptions.
+	Warning/Alert
+	Crimson Red
+	#e53e3e
+	Waitlist alerts, cancellation buttons, error validation states.
+	
+
+4. Project Directory Structure
+The project will adopt a monorepo-style organizational structure to separate the frontend, backend, and mobile applications, ensuring clean modularity and scalable deployment.
+event-registration-system/
+├── backend/                 # Python (Flask) API
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── models.py        # PostgreSQL SQLAlchemy database models (Users, Events, Tickets)
+│   │   ├── routes.py        # API endpoints (auth, event creation, registration logic)
+│   │   ├── services.py      # QR generation logic, AWS S3 image upload, Email triggers
+│   │   └── config.py        # Environment variables (AWS keys, DB URIs)
+│   ├── requirements.txt     # Python dependencies
+│   └── run.py               # Entry point
+├── frontend-web/            # React Web Application
+│   ├── public/              # Static assets, index.html
+│   ├── src/
+│   │   ├── assets/          # Logo, custom icons, global CSS (color palette variables)
+│   │   ├── components/      # Reusable UI (Buttons, EventCards, ModalForms)
+│   │   ├── pages/           # Views: Dashboard, EventDiscovery, WaitlistPage
+│   │   ├── services/        # Axios API clients for backend communication
+│   │   ├── context/         # React Context for global state (User Auth, Theme)
+│   │   └── App.js           # Main router setup
+│   └── package.json         # Node dependencies
+└── mobile-scanner/          # React Native Mobile App
+   ├── src/
+   │   ├── components/      # Camera Scanner overlay, status toasts
+   │   ├── screens/         # LoginScreen, ScannerScreen, AttendeeResultScreen
+   │   └── api/             # API integration to update attendance via POST requests
+   └── package.json
+
+
+
+5. Step-by-Step Implementation Guide
+The development lifecycle is broken down into structured phases focusing on robust integration between the Python backend, React frontend, and AWS infrastructure.
+Phase 1: Environment Setup & Infrastructure Provisioning
+* Initialize the GitHub repository with the designated folder structure.
+* Provision AWS infrastructure: Setup an RDS instance for PostgreSQL, an S3 bucket for storing QR codes, and IAM roles for secure programmatic access.
+* Configure local `.env` files for secure API key and database credential management.
+Phase 2: Backend Development (Flask & PostgreSQL)
+* Design and migrate database schemas using SQLAlchemy (User, Event, Registration, Ticket).
+* Develop core API endpoints: `POST /api/events` (create event), `GET /api/events` (browse events), and `POST /api/register` (handle registration logic).
+* Implement the capacity limit logic: When `POST /api/register` is called, query available seats. If full, append the user to the waitlist and return a waitlist status [cite: 1, 2].
+* Integrate a Python QR code library to generate the ticket, upload the PNG to AWS S3, and trigger the email via AWS SES or a similar SMTP service [cite: 1, 2].
+Phase 3: Frontend Web Development (React.js)
+* Implement the global color palette in standard CSS or a framework like Tailwind CSS.
+* Build the Attendee View: Create an intuitive event discovery grid and a seamless registration form utilizing email authentication [cite: 1, 2].
+* Build the Organizer Dashboard: Develop a centralized interface displaying real-time metrics, registration trends, and no-show statistics through optimized frontend state management [cite: 1, 2].
+Phase 4: Mobile Scanner App Development (React Native)
+* Configure camera permissions and implement a robust QR code scanning library.
+* Develop the check-in flow: Upon successful scan, extract the ticket hash, send a `POST` request to the Flask API to validate the ticket, and instantly update the attendee's status [cite: 1, 2].
+* Implement visual feedback (Success Green for valid tickets, Crimson Red for invalid/duplicates).
+Phase 5: Testing, Optimization, & Deployment
+* Conduct load testing to simulate high-demand registration openings, ensuring the system can process 2,000 concurrent users without database deadlocks [cite: 1, 2].
+* Set up daily cron jobs for the automated 24-hour reminder emails and waitlist processing [cite: 1, 2].
+* Deploy the Flask API and React frontend to AWS EC2 (or Elastic Beanstalk), securing all traffic with HTTPS/TLS encryption [cite: 1, 2].
+
+
+6. Detailed Functional Requirements
+* Event Discovery & Registration: The system must permit attendees to browse upcoming events and submit registration forms utilizing their user accounts or email addresses [cite: 1, 2].
+* Automated Ticketing: Upon a successful registration, the backend must instantly generate a unique QR code ticket and email it to the user [cite: 1, 2].
+* Event Administration: The system must grant organizers the ability to create, edit, cancel, and establish strict capacity limits for their event listings [cite: 1, 2].
+* Real-Time Capacity & Waitlisting: The database will track available seats continuously; if capacity is reached, registration will close or users will be routed to an automated waitlist [cite: 1, 2]. Waitlisted users will automatically be upgraded if a registered attendee cancels their ticket [cite: 1, 2].
+* In-App Check-in: Organizers must be able to scan attendee QR codes at the door, instantaneously updating attendance statuses in the central system [cite: 1, 2].
+* Organizer Dashboard & Analytics: A centralized dashboard will display crucial metrics, including registration trends, actual attendance rates, and no-shows [cite: 1, 2].
+* Automated Reminders: The system must trigger system-generated email or SMS reminders to attendees precisely 24 hours before the event commences [cite: 1, 2].
+
+
+7. Non-Functional Requirements
+1. Performance: The application must be heavily optimized to load user-facing pages in under 3 seconds on standard web and mobile connections [cite: 1, 2].
+2. Scalability: Cloud architecture must support handling up to 2,000 concurrent users without degradation, particularly mitigating traffic spikes during the opening of high-demand registrations [cite: 1, 2].
+3. Security: All user data, especially personal contact details and passwords, must be strictly encrypted to comply with data privacy regulations [cite: 1, 2].
+4. Usability: The platform's UI must be fully mobile-responsive so attendees can effortlessly register and display digital tickets on smartphones [cite: 1, 2].
+5. Availability: Infrastructure redundancy must be implemented to maintain a 99.9% uptime, ensuring the portal is reliably accessible to attendees [cite: 1, 2].
+
+
+8. System Context Diagram (Logical Flow)
+* [ Attendee ]: Submits registration details, cancellations, and ticket scans as inputs [cite: 1, 2]. Receives event details, confirmation emails, and digital tickets [cite: 1, 2].
+* [ Central System: Event Registration Platform ]: The core engine that processes all data, executes business logic, and manages the database [cite: 1, 2].
+* [ Event Organizer ]: Inputs event creation data, sets capacity limits, and manages schedule updates [cite: 1, 2]. Receives real-time attendance tracking, data analytics, and registration rosters [cite: 1, 2].
+* [ External Email/SMS Server ]: Receives trigger requests from the Central System and outputs notifications and tickets directly to the Attendee [cite: 1, 2].

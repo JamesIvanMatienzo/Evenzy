@@ -1,0 +1,8 @@
+/* Global CSS - Color Palette Variables */
+:root {
+  --primary: #2b6cb0;        /* Tech Blue */
+  --secondary: #1a365d;      /* Midnight Navy */
+  --accent: #48bb78;         /* Success Green */
+  --background: #f7fafc;     /* Light Slate */
+  --warning: #e53e3e;        /* Crimson Red */
+}

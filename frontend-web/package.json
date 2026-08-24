@@ -1,0 +1,6 @@
+{
+  "name": "frontend-web",
+  "version": "1.0.0",
+  "description": "React Web Application for Event Registration System",
+  "private": true
+}
