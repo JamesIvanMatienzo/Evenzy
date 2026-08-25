@@ -39,16 +39,6 @@ An event management and discovery platform that allows users to discover events,
    ```
    *Alternatively, navigate to `frontend-web/` and run `npm install` directly.*
 
-## Environment Variables
-Currently, there are no required environment variables explicitly used in the project source code. However, as the backend API is integrated, you will need to create a `.env` file in the `frontend-web` directory. 
-
-Do not include real API keys or secrets in your source code. Create your own `.env` file.
-
-**Example `.env` format (`frontend-web/.env`):**
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-```
-
 ## Running the Project
 
 To start the development server for the frontend web application, run the following command from the root directory:
