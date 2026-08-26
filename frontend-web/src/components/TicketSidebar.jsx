@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import ReserveModal from './ReserveModal';
+import { PLATFORM_FEE } from '../context/EventContext';
 
-const FEES = 14.5;
 
 export default function TicketSidebar({ event }) {
   const [qty, setQty] = useState(1);
@@ -10,19 +10,12 @@ export default function TicketSidebar({ event }) {
   // Fallback if no event prop is passed
   const basePrice = event ? event.price : 199;
   const subtotal = useMemo(() => qty * basePrice, [qty, basePrice]);
-  const total = useMemo(() => subtotal + FEES, [subtotal]);
+  const total = useMemo(() => subtotal + PLATFORM_FEE, [subtotal]);
 
   const updateQty = (change) => {
     setQty((prev) => Math.max(1, Math.min(10, prev + change)));
   };
 
-  const currentEvent = event || {
-    id: 'tech-future-summit-24',
-    title: "Tech Future Summit '24",
-    price: 199,
-    date: 'Oct 24-26, 2024',
-    location: 'Moscone Center, San Francisco, CA',
-  };
 
   return (
     <>
@@ -82,7 +75,7 @@ export default function TicketSidebar({ event }) {
             <div className="flex justify-between text-body-md text-on-surface-variant">
               <span>Taxes &amp; Fees</span>
               <span className="font-medium text-on-surface">
-                ${FEES.toFixed(2)}
+                ${PLATFORM_FEE.toFixed(2)}
               </span>
             </div>
             <div className="h-px w-full bg-outline-variant/30 my-2" />
@@ -110,7 +103,7 @@ export default function TicketSidebar({ event }) {
       </div>
 
       <ReserveModal
-        event={currentEvent}
+        event={event}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
       />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useEvents } from '../context/EventContext';
+import { useEvents, PLATFORM_FEE } from '../context/EventContext';
 
 export default function ReserveModal({ event, isOpen, onClose }) {
   const { currentUser, reserveTicket } = useEvents();
@@ -15,9 +15,8 @@ export default function ReserveModal({ event, isOpen, onClose }) {
   if (!isOpen || !event) return null;
 
   const basePrice = tier === 'VIP Pass' ? event.price * 1.8 : tier === 'Student Pass' ? event.price * 0.5 : event.price;
-  const fees = 14.5;
   const subtotal = basePrice * quantity;
-  const total = subtotal + fees;
+  const total = subtotal + PLATFORM_FEE;
 
   const handleConfirm = (e) => {
     e.preventDefault();
@@ -155,7 +154,7 @@ export default function ReserveModal({ event, isOpen, onClose }) {
                 </div>
                 <div className="flex justify-between text-body-md text-on-surface-variant">
                   <span>Processing & Facility Fees</span>
-                  <span>${fees.toFixed(2)}</span>
+                  <span>${PLATFORM_FEE.toFixed(2)}</span>
                 </div>
                 <div className="h-px bg-outline-variant/30 my-1" />
                 <div className="flex justify-between text-body-lg font-bold text-on-surface">

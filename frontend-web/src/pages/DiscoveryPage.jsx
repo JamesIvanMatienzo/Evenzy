@@ -1,17 +1,26 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useEvents } from '../context/EventContext';
 
 const CATEGORIES = ['All', 'Technology', 'AI & ML', 'Web3', 'Design', 'GreenTech'];
+const SORT_OPTIONS = [
+  { value: 'date-asc', label: 'Date (Soonest)' },
+  { value: 'date-desc', label: 'Date (Latest)' },
+  { value: 'price-asc', label: 'Price (Low → High)' },
+  { value: 'price-desc', label: 'Price (High → Low)' },
+  { value: 'popularity', label: 'Most Popular' },
+];
 
 export default function DiscoveryPage() {
   const { events, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory } = useEvents();
   const navigate = useNavigate();
+  const resultsRef = useRef(null);
+  const [sortBy, setSortBy] = useState('date-asc');
 
   const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
+    const filtered = events.filter((event) => {
       const matchesCategory =
         selectedCategory === 'All' || event.category === selectedCategory;
       const matchesSearch =
@@ -21,7 +30,30 @@ export default function DiscoveryPage() {
         event.location?.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [events, selectedCategory, searchQuery]);
+
+    // Sort
+    const sorted = [...filtered];
+    switch (sortBy) {
+      case 'date-asc':
+        sorted.sort((a, b) => (a.startDate || a.date || '').localeCompare(b.startDate || b.date || ''));
+        break;
+      case 'date-desc':
+        sorted.sort((a, b) => (b.startDate || b.date || '').localeCompare(a.startDate || a.date || ''));
+        break;
+      case 'price-asc':
+        sorted.sort((a, b) => (a.price || 0) - (b.price || 0));
+        break;
+      case 'price-desc':
+        sorted.sort((a, b) => (b.price || 0) - (a.price || 0));
+        break;
+      case 'popularity':
+        sorted.sort((a, b) => (b.registeredCount || 0) - (a.registeredCount || 0));
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  }, [events, selectedCategory, searchQuery, sortBy]);
 
   return (
     <div className="min-w-0 bg-surface font-inter text-on-surface text-body-md min-h-screen flex flex-col">
@@ -57,7 +89,7 @@ export default function DiscoveryPage() {
                 />
               </div>
               <button
-                onClick={() => {}}
+                onClick={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth' })}
                 className="bg-secondary text-on-secondary px-8 py-3.5 rounded-xl font-bold hover:bg-secondary-container transition-all flex items-center justify-center gap-2 shadow-md shrink-0"
               >
                 <span>Find Events</span>
@@ -85,8 +117,8 @@ export default function DiscoveryPage() {
         </section>
 
         {/* Events Grid Section */}
-        <section className="max-w-container-max mx-auto px-4 md:px-margin-desktop py-12 md:py-16">
-          <div className="flex items-center justify-between mb-8">
+        <section ref={resultsRef} className="max-w-container-max mx-auto px-4 md:px-margin-desktop py-12 md:py-16">
+          <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
             <div>
               <h2 className="text-headline-md font-bold text-on-surface">
                 {selectedCategory === 'All' ? 'All Upcoming Events' : `${selectedCategory} Events`}
@@ -96,13 +128,28 @@ export default function DiscoveryPage() {
               </p>
             </div>
 
-            <Link
-              to="/create-event"
-              className="hidden sm:flex items-center gap-2 text-secondary font-bold text-sm hover:underline"
-            >
-              <span>Host your own event</span>
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
-            </Link>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-sm text-outline">sort</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2 text-xs text-on-surface font-medium focus:outline-none focus:border-primary transition-all cursor-pointer"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <Link
+                to="/create-event"
+                className="hidden sm:flex items-center gap-2 text-secondary font-bold text-sm hover:underline"
+              >
+                <span>Host your own event</span>
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              </Link>
+            </div>
           </div>
 
           {filteredEvents.length === 0 ? (

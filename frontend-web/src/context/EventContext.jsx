@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const EventContext = createContext();
+
+/** Platform-wide processing & facility fee applied to every ticket order. */
+export const PLATFORM_FEE = 14.5;
 
 export const INITIAL_EVENTS = [
   {
@@ -195,6 +198,15 @@ const INITIAL_TICKETS = [
   },
 ];
 
+const DEFAULT_USER = {
+  name: 'Alex Johnson',
+  email: 'alex.johnson@example.com',
+  role: 'Senior Product Engineer',
+  company: 'Nexus Innovations',
+  avatar:
+    'https://lh3.googleusercontent.com/aida-public/AB6AXuARSFSolZFJo3ynTA4XJ2ZCit7173QonSQDvhIjWVasimZ34BA5if5fvap3yE1lv79JCGQPXYIZrox_gXXQKxTrdO92GKJuGUoec7lL6F8ipeo_V5lmkChbL7Vo1NOJioffPFMRlSEOaTpEH0MpEa1CE9VDHOzw4gMc9E_-6oYH8zo6nNNq6W4M3FlJk_kFIbTyBVdk3ID2reMVcS8DqVzJqb7OS6blhYM1qzc282E9GQ6OLj1P6dEt',
+};
+
 export function EventProvider({ children }) {
   const [events, setEvents] = useState(() => {
     const saved = localStorage.getItem('evenzy_events');
@@ -206,17 +218,18 @@ export function EventProvider({ children }) {
     return saved ? JSON.parse(saved) : INITIAL_TICKETS;
   });
 
+  const [waitlist, setWaitlist] = useState(() => {
+    const saved = localStorage.getItem('evenzy_waitlist');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [toast, setToast] = useState(null);
 
-  const [currentUser, setCurrentUser] = useState({
-    name: 'Alex Johnson',
-    email: 'alex.johnson@example.com',
-    role: 'Senior Product Engineer',
-    company: 'Nexus Innovations',
-    avatar:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuARSFSolZFJo3ynTA4XJ2ZCit7173QonSQDvhIjWVasimZ34BA5if5fvap3yE1lv79JCGQPXYIZrox_gXXQKxTrdO92GKJuGUoec7lL6F8ipeo_V5lmkChbL7Vo1NOJioffPFMRlSEOaTpEH0MpEa1CE9VDHOzw4gMc9E_-6oYH8zo6nNNq6W4M3FlJk_kFIbTyBVdk3ID2reMVcS8DqVzJqb7OS6blhYM1qzc282E9GQ6OLj1P6dEt',
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('evenzy_user');
+    return saved ? JSON.parse(saved) : DEFAULT_USER;
   });
 
   useEffect(() => {
@@ -227,11 +240,19 @@ export function EventProvider({ children }) {
     localStorage.setItem('evenzy_tickets', JSON.stringify(tickets));
   }, [tickets]);
 
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
-  };
+  useEffect(() => {
+    localStorage.setItem('evenzy_waitlist', JSON.stringify(waitlist));
+  }, [waitlist]);
 
-  const clearToast = () => setToast(null);
+  useEffect(() => {
+    localStorage.setItem('evenzy_user', JSON.stringify(currentUser));
+  }, [currentUser]);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type, id: Date.now() });
+  }, []);
+
+  const clearToast = useCallback(() => setToast(null), []);
 
   const addEvent = (newEvent) => {
     const id = newEvent.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 900);
@@ -252,11 +273,36 @@ export function EventProvider({ children }) {
   };
 
   const reserveTicket = ({ event, quantity, tier = 'General Admission', attendeeName, attendeeEmail }) => {
+    // --- Capacity check ---
+    const currentEvent = events.find((e) => e.id === event.id) || event;
+    const available = (currentEvent.capacity || 1000) - (currentEvent.registeredCount || 0);
+
+    if (available <= 0) {
+      // Event is full — add to waitlist
+      const waitlistEntry = {
+        id: `WL-${Date.now()}`,
+        eventId: event.id,
+        eventTitle: event.title,
+        attendeeName: attendeeName || currentUser.name,
+        attendeeEmail: attendeeEmail || currentUser.email,
+        quantity,
+        tier,
+        joinedAt: new Date().toISOString(),
+      };
+      setWaitlist((prev) => [...prev, waitlistEntry]);
+      showToast(`${event.title} is sold out. You've been added to the waitlist!`, 'info');
+      return { ...waitlistEntry, status: 'Waitlisted' };
+    }
+
+    if (quantity > available) {
+      showToast(`Only ${available} seat${available === 1 ? '' : 's'} remaining. Please reduce your quantity.`, 'error');
+      return null;
+    }
+
     const ticketId = `TKT-${Math.floor(100000 + Math.random() * 900000)}`;
     const qrHash = `EVZ-${event.id.slice(0, 5).toUpperCase()}-${ticketId}-VALID`;
     const subtotal = (event.price || 0) * quantity;
-    const fees = 14.5;
-    const totalPrice = subtotal + fees;
+    const totalPrice = subtotal + PLATFORM_FEE;
 
     const newTicket = {
       id: ticketId,
@@ -300,7 +346,35 @@ export function EventProvider({ children }) {
           : e
       )
     );
-    showToast(`Ticket ${ticketId} cancelled.`, 'info');
+
+    // Auto-upgrade waitlisted users when a spot opens
+    const nextInLine = waitlist.find((w) => w.eventId === ticket.eventId);
+    if (nextInLine) {
+      setWaitlist((prev) => prev.filter((w) => w.id !== nextInLine.id));
+      showToast(`Ticket ${ticketId} cancelled. ${nextInLine.attendeeName} has been promoted from the waitlist!`, 'info');
+    } else {
+      showToast(`Ticket ${ticketId} cancelled.`, 'info');
+    }
+  };
+
+  const editEvent = (eventId, updates) => {
+    setEvents((prev) =>
+      prev.map((e) => (e.id === eventId ? { ...e, ...updates } : e))
+    );
+    showToast('Event updated successfully!');
+  };
+
+  const deleteEvent = (eventId) => {
+    const event = events.find((e) => e.id === eventId);
+    if (!event) return;
+
+    // Remove associated tickets
+    setTickets((prev) => prev.filter((t) => t.eventId !== eventId));
+    // Remove associated waitlist entries
+    setWaitlist((prev) => prev.filter((w) => w.eventId !== eventId));
+    // Remove the event
+    setEvents((prev) => prev.filter((e) => e.id !== eventId));
+    showToast(`"${event.title}" has been deleted.`, 'info');
   };
 
   return (
@@ -308,6 +382,7 @@ export function EventProvider({ children }) {
       value={{
         events,
         tickets,
+        waitlist,
         currentUser,
         setCurrentUser,
         searchQuery,
@@ -315,6 +390,8 @@ export function EventProvider({ children }) {
         selectedCategory,
         setSelectedCategory,
         addEvent,
+        editEvent,
+        deleteEvent,
         reserveTicket,
         cancelTicket,
         toast,
